@@ -7,7 +7,7 @@ export const API_URL = (
   (isLocalBrowser ? 'http://localhost:5000' : 'https://laximind-ai.onrender.com')
 ).replace(/\/$/, '');
 
-const DEPRECATED_MODELS = new Set(['mixtral-8x7b-32768', 'gemma2-9b-it']);
+const DEPRECATED_MODELS = new Set(['mixtral-8x7b-32768', 'gemma2-9b-it', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'meta-llama/llama-4-scout-17b-16e-instruct']);
 
 export function getPreferences() {
   try {
@@ -17,13 +17,13 @@ export function getPreferences() {
       const model =
         parsed.model && !DEPRECATED_MODELS.has(parsed.model)
           ? parsed.model
-          : 'llama-3.3-70b-versatile';
+          : 'openai/gpt-oss-120b';
       return { ...parsed, model };
     }
   } catch {
     // Ignore malformed preferences
   }
-  return { model: 'llama-3.3-70b-versatile', defaultLang: 'es' };
+  return { model: 'openai/gpt-oss-120b', defaultLang: 'es' };
 }
 
 export function getAuthHeaders(extra = {}) {

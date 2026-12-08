@@ -4,15 +4,14 @@ import { Check, Save } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, getPreferences } from '../utils/api';
 
 const GROQ_MODELS_LIST = [
-  { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile (Recommended)' },
-  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant (Fast)' },
-  { id: 'meta-llama/llama-4-scout-17b-16e-instruct', name: 'Llama 4 Scout 17B' },
+  { id: 'openai/gpt-oss-120b', name: 'GPT OSS 120B (Recommended)' },
+  { id: 'openai/gpt-oss-20b', name: 'GPT OSS 20B (Fast)' },
 ];
 
 function SettingsPage() {
   const initialPrefs = getPreferences();
   const [selectedModel, setSelectedModel] = useState(
-    initialPrefs.model || 'llama-3.3-70b-versatile'
+    initialPrefs.model || 'openai/gpt-oss-120b'
   );
   const [defaultLang, setDefaultLang] = useState(initialPrefs.defaultLang || 'es');
   const [prefsSaved, setPrefsSaved] = useState(false);

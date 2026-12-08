@@ -762,7 +762,7 @@ Include a concise note that LexiMind provides general legal information, not pro
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: model || 'llama-3.3-70b-versatile',
+        model: model || 'openai/gpt-oss-120b',
         messages: messages,
         temperature: 0.3,
       }),
@@ -854,7 +854,7 @@ app.post("/api/legal/analyze", aiLimiter, generalLimiter, optionalAuth, attachGu
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: model || 'llama-3.3-70b-versatile',
+        model: model || 'openai/gpt-oss-120b',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: content }
@@ -911,7 +911,7 @@ app.post("/api/legal/translate", aiLimiter, generalLimiter, optionalAuth, attach
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: model || 'llama-3.3-70b-versatile',
+        model: model || 'openai/gpt-oss-120b',
         messages: [
           {
             role: 'system',
@@ -987,7 +987,7 @@ app.post("/api/legal/summarize", aiLimiter, generalLimiter, optionalAuth, attach
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: model || 'llama-3.3-70b-versatile',
+        model: model || 'openai/gpt-oss-120b',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: content }
