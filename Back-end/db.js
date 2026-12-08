@@ -49,7 +49,6 @@ if (provider === "supabase") {
     const mockRows = isInsert ? { insertId: result.insertId } : result.rows;
     return [mockRows, result.fields];
   };
-
 } else {
   const mysql = require("mysql2/promise");
 
@@ -85,6 +84,79 @@ async function initDB() {
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
       `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS guest_sessions (
+          id VARCHAR(255) PRIMARY KEY,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          expires_at TIMESTAMP NOT NULL,
+          conversation_state JSONB DEFAULT '{}'::jsonb
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS conversations (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) NULL,
+          guest_session_id VARCHAR(255) REFERENCES guest_sessions(id) NULL,
+          title VARCHAR(255) DEFAULT 'New Conversation',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS messages (
+          id SERIAL PRIMARY KEY,
+          conversation_id INTEGER REFERENCES conversations(id) ON DELETE CASCADE,
+          role VARCHAR(50) NOT NULL,
+          content TEXT NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS documents (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) NULL,
+          guest_session_id VARCHAR(255) REFERENCES guest_sessions(id) NULL,
+          filename VARCHAR(255) NOT NULL,
+          original_name VARCHAR(255) NOT NULL,
+          filepath VARCHAR(1024),
+          filetype VARCHAR(100),
+          filesize INTEGER,
+          status VARCHAR(50) DEFAULT 'pending',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS transcriptions (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) NULL,
+          conversation_id INTEGER REFERENCES conversations(id) NULL,
+          guest_session_id VARCHAR(255) REFERENCES guest_sessions(id) NULL,
+          original_filepath VARCHAR(1024),
+          transcript_text TEXT,
+          language VARCHAR(100) DEFAULT 'en',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS reports (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) NULL,
+          guest_session_id VARCHAR(255) REFERENCES guest_sessions(id) NULL,
+          conversation_id INTEGER REFERENCES conversations(id) NULL,
+          title VARCHAR(255) NOT NULL,
+          content TEXT,
+          report_type VARCHAR(50) DEFAULT 'summary',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      console.log("✅ Supabase tables initialized: users, guest_sessions, conversations, messages, documents, transcriptions, reports");
     } else {
       const mysql = require("mysql2/promise");
       const connection = await mysql.createConnection({
@@ -107,16 +179,86 @@ async function initDB() {
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
       `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS guest_sessions (
+          id VARCHAR(255) PRIMARY KEY,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          expires_at TIMESTAMP NOT NULL,
+          conversation_state JSON DEFAULT '{}'
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS conversations (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NULL,
+          guest_session_id VARCHAR(255) NULL,
+          title VARCHAR(255) DEFAULT 'New Conversation',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS messages (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          conversation_id INT NULL,
+          role VARCHAR(50) NOT NULL,
+          content TEXT NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS documents (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NULL,
+          guest_session_id VARCHAR(255) NULL,
+          filename VARCHAR(255) NOT NULL,
+          original_name VARCHAR(255) NOT NULL,
+          filepath VARCHAR(1024),
+          filetype VARCHAR(100),
+          filesize INTEGER,
+          status VARCHAR(50) DEFAULT 'pending'
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS transcriptions (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NULL,
+          conversation_id INT NULL,
+          guest_session_id VARCHAR(255) NULL,
+          original_filepath VARCHAR(1024),
+          transcript_text TEXT,
+          language VARCHAR(100) DEFAULT 'en'
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS reports (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NULL,
+          guest_session_id VARCHAR(255) NULL,
+          conversation_id INT NULL,
+          title VARCHAR(255) NOT NULL,
+          content TEXT,
+          report_type VARCHAR(50) DEFAULT 'summary'
+        )
+      `);
+
+      console.log("✅ MySQL tables initialized: users, guest_sessions, conversations, messages, documents, transcriptions, reports");
     }
 
-    // Attempt to add avatar_url column to existing tables
+    // Add guest_session_id column to users table if not exists
     try {
-      await pool.query("ALTER TABLE users ADD COLUMN avatar_url VARCHAR(1024)");
+      await pool.query("ALTER TABLE users ADD COLUMN guest_session_id VARCHAR(255)");
     } catch (err) {
       // Ignore if column already exists
     }
 
-    console.log("✅ Database connection is ready and users table is available.");
+    console.log("✅ Database connection is ready and all tables are available.");
   } catch (err) {
     console.error("❌ Database initialization failed:", err.message, err.stack);
     throw err;
